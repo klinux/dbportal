@@ -30,7 +30,15 @@ mock.module("@/lib/seed/config-loader", () => ({
     version: "1",
     defaults: { environment: "staging" },
     connections: [
-      { id: "yaml-one", name: "From YAML", type: "postgres", roles: ["*"], password: "s3cret", group: "core" },
+      {
+        id: "yaml-one",
+        name: "From YAML",
+        type: "postgres",
+        roles: ["*"],
+        guardrails: false,
+        password: "s3cret",
+        group: "core",
+      },
     ],
   }),
 }));
@@ -142,6 +150,8 @@ describe("/api/admin/datasources", () => {
         environment: "staging",
         group: "core",
         roles: ["*"],
+        // docs/CONTEXT.md §4.15: an opt-out declared in the file is shown, not only enforced.
+        guardrails: false,
         source: "config",
       },
     ]);

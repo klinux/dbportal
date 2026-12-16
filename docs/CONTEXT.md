@@ -432,7 +432,10 @@ built. Each lands as its own section when done.
   for writes; the request records which guardrail (`guardrail` on the approval record,
   shown on the reviewer's page and in the studio's waiting state), and the refusal is
   audited as `guardrail`. The bot queue applies the same rule. A datasource opts out with
-  `guardrails: false`. The privilege shape is here because it neither reads nor writes a
+  `guardrails: false`, in the seed file or with the sheet's "Dangerous statements need
+  approval" checkbox. The sheet sends the opt-out back on every save: the PUT replaces the
+  record, and before it did, any edit silently turned the guardrails back on. The
+  privilege shape is here because it neither reads nor writes a
   row: the write rule never saw it and the four row shapes did not type it, so it reached
   the engine having passed no gate at all. **Every `DELETE` waits (0.11.2)** because the
   `WHERE` test asks only whether the word is present, and a predicate that is always true

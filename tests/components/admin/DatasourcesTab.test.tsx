@@ -328,6 +328,41 @@ describe("DatasourcesTab", () => {
     expect((capturedModalProps.editConnection as DatabaseConnection).queryTimeout).toBe(9000);
   });
 
+  // docs/CONTEXT.md §4.15: guardrails are on unless `false`, and the PUT replaces the record,
+  // so an unrelated edit that did not send the opt-out back would silently undo it.
+  test("guardrails can be switched off, the opt-out survives an unrelated edit, and can be switched back on", async () => {
+    const scratch = { ...storeRow, id: "scratch", name: "Scratch", guardrails: false };
+    const fetchMock = mockGlobalFetch({ "/api/admin/datasources": listing({ datasources: [storeRow, scratch] }) });
+    const { getByText, getAllByText, getByLabelText } = await renderLoaded();
+    const box = () => getByLabelText("Dangerous statements need approval");
+    const save = async (conn: DatabaseConnection) => {
+      await act(async () => {
+        await (capturedModalProps.onConnect as (c: DatabaseConnection) => Promise<void>)(conn);
+      });
+      const sent = fetchMock.mock.calls.filter((c) =>
+        ["POST", "PUT"].includes((c[1] as RequestInit | undefined)?.method ?? ""),
+      );
+      return JSON.parse((sent.at(-1)![1] as RequestInit).body as string);
+    };
+    // Only the datasource that opted out is marked.
+    expect(getAllByText("no guardrails")).toHaveLength(1);
+
+    fireEvent.click(getByLabelText("Edit Scratch"));
+    expect(box().getAttribute("aria-checked")).toBe("false");
+    expect((await save({ ...built, password: "" })).guardrails).toBe(false);
+
+    fireEvent.click(getByLabelText("Edit Scratch"));
+    fireEvent.click(box());
+    expect(await save({ ...built, password: "" })).not.toHaveProperty("guardrails");
+
+    // A new datasource starts guarded, whatever was edited before it.
+    fireEvent.click(getByLabelText("Edit Scratch"));
+    fireEvent.click(getByText("New datasource"));
+    expect(box().getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(box());
+    expect((await save(built)).guardrails).toBe(false);
+  });
+
   // docs/CONTEXT.md §4.9: the editor's tunnel select is fed from the profiles page; a row
   // behind a bastion says which, and a profile read that fails leaves the select empty only.
   test("the declared SSH profiles reach the editor, a row shows its profile, and a failed profile read is not fatal", async () => {
