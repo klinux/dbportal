@@ -267,6 +267,10 @@ where that is unwanted - a scratch database - opts out:
     guardrails: false
 ```
 
+For a datasource created on the admin page it is the "Dangerous statements need approval"
+checkbox. It is separate from `writeApproval`: a datasource where nothing should wait for
+a reviewer has both off.
+
 ### Ticket on every write
 
 With `requireTicket: true` a datasource refuses a statement that writes unless the request

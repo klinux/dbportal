@@ -31,6 +31,8 @@ export async function GET(request: Request): Promise<NextResponse> {
       environment: conn.environment ?? config?.defaults?.environment,
       group: conn.group,
       roles: conn.roles,
+      // So the list marks a seed-file datasource that opted out (§4.15) like a stored one.
+      guardrails: conn.guardrails,
       source: "config" as const,
     }));
     return NextResponse.json({ available: isSharedStoreAvailable(), datasources, declared });

@@ -128,6 +128,8 @@ interface StoreRow {
   approverRoles?: string[];
   sshProfile?: string;
   limits?: DatasourceLimits;
+  /** `false` when dangerous statements run without a reviewer (§4.15); on when absent. */
+  guardrails?: boolean;
   requireTicket?: boolean;
   exportRoles?: string[];
   /** Which objects each person sees and may name (§4.56). */
@@ -167,6 +169,8 @@ interface ConfigRow {
   approverRoles?: string[];
   sshProfile?: string;
   limits?: DatasourceLimits;
+  /** `false` when dangerous statements run without a reviewer (§4.15); on when absent. */
+  guardrails?: boolean;
   requireTicket?: boolean;
   exportRoles?: string[];
   /** Which objects each person sees and may name (§4.56). */
@@ -231,6 +235,7 @@ export function toDatasourcePayload(
   twoReviewers = false,
   approverRoles: string[] | undefined = undefined,
   objects: ObjectRule[] | undefined = undefined,
+  guardrails = true,
 ) {
   // The editor's own timeout field is the datasource's timeout limit (§4.16).
   const merged: DatasourceLimits = {
@@ -266,6 +271,9 @@ export function toDatasourcePayload(
     ...(writeRoles !== undefined ? { writeRoles } : {}),
     ...(writeApproval ? { writeApproval: true } : {}),
     ...(Object.keys(merged).length > 0 ? { limits: merged } : {}),
+    // On unless `false` (§4.15), so only the opt-out travels. The PUT replaces the record:
+    // a form that did not send it would turn the guardrails back on at the next edit.
+    ...(guardrails ? {} : { guardrails: false }),
     ...(requireTicket ? { requireTicket: true } : {}),
     ...(exportRoles !== undefined ? { exportRoles } : {}),
     ...(writeApproval && twoReviewers ? { approvalsRequired: 2 } : {}),
@@ -429,6 +437,7 @@ export function DatasourcesTab() {
   const [writeMode, setWriteMode] = useState<WriteMode>("open");
   const [writeApproval, setWriteApproval] = useState(false);
   const [twoReviewers, setTwoReviewers] = useState(false);
+  const [guardrails, setGuardrails] = useState(true);
   const [requireTicket, setRequireTicket] = useState(false);
   const [exportPrincipals, setExportPrincipals] = useState<string[]>([]);
   const [exportNobody, setExportNobody] = useState(false);
@@ -506,6 +515,7 @@ export function DatasourcesTab() {
     setRoles(["admin", "user"]);
     setWriteMode("open");
     setWriteApproval(false);
+    setGuardrails(true);
     setRequireTicket(false);
     setExportPrincipals([]);
     setExportNobody(false);
@@ -523,6 +533,7 @@ export function DatasourcesTab() {
     setWriteMode(writeModeOf(row.writeRoles));
     setWriteApproval(row.writeApproval === true);
     setTwoReviewers(row.approvalsRequired === 2);
+    setGuardrails(row.guardrails !== false);
     setRequireTicket(row.requireTicket === true);
     setExportNobody(row.exportRoles !== undefined && row.exportRoles.length === 0);
     setExportPrincipals(row.exportRoles ?? []);
@@ -590,6 +601,7 @@ export function DatasourcesTab() {
       twoReviewers,
       writeApproval && approverRoles.length > 0 ? approverRoles : undefined,
       conn.type === "virtual" ? undefined : rules.rules,
+      guardrails,
     );
     try {
       const res = await appFetch(
@@ -717,6 +729,16 @@ export function DatasourcesTab() {
           Two reviewers: a write runs only after two distinct reviewers approved it
         </Label>
       )}
+      {/* docs/CONTEXT.md §4.15: on for every datasource; a scratch or staging one may opt out. */}
+      <Label className="flex items-start gap-2 text-xs text-fg-tertiary cursor-pointer">
+        <Checkbox
+          checked={guardrails}
+          onCheckedChange={(checked) => setGuardrails(checked === true)}
+          aria-label="Dangerous statements need approval"
+        />
+        Dangerous statements need approval: any DELETE, an UPDATE of every row, DROP, TRUNCATE and changes to users or
+        privileges wait for a reviewer, even when other writes do not
+      </Label>
       {/* docs/CONTEXT.md §4.18: the audit line of a write joins the change that asked for it. */}
       <Label className="flex items-start gap-2 text-xs text-fg-tertiary cursor-pointer">
         <Checkbox
@@ -1013,6 +1035,15 @@ export function DatasourcesTab() {
                                       title="Writes need a reviewer's window"
                                     >
                                       approval
+                                    </Badge>
+                                  )}
+                                  {row.guardrails === false && (
+                                    <Badge
+                                      variant="outline"
+                                      className="text-[10px]"
+                                      title="DELETE, DROP, TRUNCATE and privilege changes do not wait for a reviewer"
+                                    >
+                                      no guardrails
                                     </Badge>
                                   )}
                                 </div>
