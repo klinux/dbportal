@@ -20,6 +20,7 @@ if (typeof globalThis.document === "undefined") {
     "HTMLDivElement",
     "HTMLSpanElement",
     "HTMLAnchorElement",
+    "EventTarget",
     "Element",
     "Node",
     "Event",
@@ -83,7 +84,10 @@ if (typeof globalThis.document === "undefined") {
   // Bun-constructed CustomEvent fails with "parameter 1 is not of type
   // 'Event'". Earlier happy-dom skipped that check, so the realm mismatch was
   // latent rather than absent. These few always override.
-  const realmBoundGlobals = new Set(["Event", "CustomEvent", "MouseEvent", "KeyboardEvent"]);
+  // EventTarget joins them for the same reason: @radix-ui/utils (menu 2.3+) calls
+  // `EventTarget.prototype.addEventListener` on DOM nodes, and Bun's own EventTarget
+  // refuses a happy-dom node with ERR_INVALID_THIS.
+  const realmBoundGlobals = new Set(["Event", "CustomEvent", "MouseEvent", "KeyboardEvent", "EventTarget"]);
 
   for (const key of domGlobals) {
     if (key in window && (realmBoundGlobals.has(key) || !(key in globalThis))) {
