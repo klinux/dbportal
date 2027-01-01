@@ -29,6 +29,10 @@ updates:
         versions: [">=1.2.0"]
       - dependency-name: "@radix-ui/react-popover"
         versions: [">=1.2.0"]
+      # Alert dialog 1.2 nests its own react-dialog 1.3, a second dismissable-layer and
+      # focus-scope stack beside the 1.1 sheets it opens over. It moves with dialog.
+      - dependency-name: "@radix-ui/react-alert-dialog"
+        versions: [">=1.2.0"]
       # Nothing imports the menubar and hover-card wrappers, yet their 1.2 releases
       # move the top-level popper (popover, select, tooltip) and roving-focus (tabs,
       # radio-group). They wait for the dialog/popover/select move above.
