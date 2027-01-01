@@ -92,7 +92,6 @@ mock.module("@xyflow/react", () => {
     getSmoothStepPath: () => ["M0 0 L10 10", 5, 5],
     getNodesBounds: mockGetNodesBounds,
     getViewportForBounds: () => ({ x: 32, y: 32, zoom: 1 }),
-    applyNodeChanges: (_changes: unknown, nodes: unknown[]) => nodes,
     useNodesState: () => [[], mock(() => {}), mock(() => {})],
     useEdgesState: () => [[], mock(() => {}), mock(() => {})],
     // The real useReactFlow returns a referentially stable instance; effects
@@ -1907,13 +1906,18 @@ describe("SchemaDiagram", () => {
         await new Promise((r) => setTimeout(r, 20));
       });
 
-      const onNodesChange = lastReactFlowProps.onNodesChange as (changes: unknown[]) => void;
-      act(() => {
-        onNodesChange([
+      const onNodesChange = lastReactFlowProps.onNodesChange as (changes: unknown) => void;
+      // @xyflow/react 13 passes a changeset: iterable over the changes, with `applyTo`.
+      const changeset = Object.assign(
+        [
           { id: "wide", type: "position", position: { x: 123, y: 456 } },
           { id: "wide", type: "select", selected: true },
           { id: "wide", type: "position" }, // no position payload - must be ignored
-        ]);
+        ],
+        { applyTo: (nodes: unknown[]) => nodes },
+      );
+      act(() => {
+        onNodesChange(changeset);
       });
 
       // Expanding rebuilds the graph with the same structural signature; the
