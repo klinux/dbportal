@@ -8,13 +8,12 @@ import {
   Panel,
   ReactFlow,
   ReactFlowProvider,
-  applyNodeChanges,
   getNodesBounds,
   useReactFlow,
   type EdgeTypes,
   type Node,
-  type NodeChange,
   type NodeTypes,
+  type OnNodesChange,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { relationObjects, type DetailedObject } from "@/lib/db/detailed-object";
@@ -270,13 +269,14 @@ function SchemaDiagramInner({ schema, onClose, capabilities }: SchemaDiagramProp
     highlightStore.select(selectedNode, selectedNode ? (adjacency.get(selectedNode) ?? new Set()) : undefined);
   }, [highlightStore, adjacency, selectedNode]);
 
-  const onNodesChange = useCallback((changes: NodeChange<TableFlowNode>[]) => {
+  // @xyflow/react 13 hands a changeset (iterable, with `applyTo`) instead of an array.
+  const onNodesChange = useCallback<OnNodesChange<TableFlowNode>>((changes) => {
     for (const change of changes) {
       if (change.type === "position" && change.position) {
         positionsRef.current.set(change.id, change.position);
       }
     }
-    setNodes((current) => applyNodeChanges(changes, current));
+    setNodes((current) => changes.applyTo(current));
   }, []);
 
   const selectTable = useCallback(
@@ -401,7 +401,7 @@ function SchemaDiagramInner({ schema, onClose, capabilities }: SchemaDiagramProp
             onlyRenderVisibleElements={nodes.length > CULLING_THRESHOLD && exporting === null}
             nodesConnectable={false}
             // Drives @xyflow's OWN chrome (handles, attribution, control glyphs).
-            colorMode={mode}
+            forceColorMode={mode}
           >
             <Background color={diagram.background} gap={20} />
             {/* `fill-fg` rather than `fill-white`: the control glyphs are ink. */}
